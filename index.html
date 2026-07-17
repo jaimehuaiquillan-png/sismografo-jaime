@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sismógrafo Global | Explorador de Datos Sísmicos</title>
+
+    <!-- Tailwind CSS únicamente por CDN (requisito obligatorio) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js por CDN, para el histograma del Nivel Oro -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <!-- Tipografías: JetBrains Mono e Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Enlace a nuestros estilos CSS externos -->
+    <link rel="stylesheet" href="static/styles.css">
+
+    <script>
+        // Configuración de colores optimizada para máxima nitidez y contraste (Nivel Oro)
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        ink:       '#ff5a36', // Acento sísmico (rojo-naranja)
+                        amberline: '#ffb347',
+                        // MODO CLARO: Limpieza absoluta y alto contraste
+                        paper:     '#ffffff', // Fondo general blanco inmaculado
+                        paperCard: '#f8fafc', // Tarjetas en gris pizarra ultra claro (slate-50)
+                        // MODO OSCURO: Profesional y elegante
+                        slateBg:   '#0f1115',
+                        slateCard: '#171a21',
+                    },
+                    fontFamily: {
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-paper text-slate-900 dark:bg-slateBg dark:text-gray-100 transition-colors duration-300">
+
+<!-- ============ HEADER ============ -->
+<header class="border-b border-gray-200 bg-white/95 dark:border-white/10 dark:bg-slateBg/90 backdrop-blur sticky top-0 z-20 transition-colors duration-300">
+    <div class="max-w-6xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between gap-3">
+        <div>
+            <h1 class="text-lg md:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">🌐 Sismógrafo Global</h1>
+            <p class="text-xs md:text-sm text-gray-500 dark:text-gray-400">
+                Desarrollado por <span class="font-semibold text-ink">Jaime</span> & <span class="font-semibold text-ink">Allison</span>
+            </p>
+        </div>
+        <button id="themeToggle" class="font-data text-xs md:text-sm px-3 py-2 rounded-lg border border-gray-300 dark:border-white/20 hover:bg-gray-100 dark:hover:bg-white/10 text-slate-700 dark:text-gray-200 transition">
+            🌙 Oscuro
+        </button>
+    </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 md:px-6 py-8 space-y-12">
+
+    <!-- ============ ESTADO: carga / error ============ -->
+    <section id="statusSection" aria-live="polite">
+        <div id="loadingState" class="flex items-center gap-4 bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-6">
+            <div class="flex items-end gap-1 h-8">
+                <div class="seismo-bar w-1.5 h-8 bg-ink rounded-full"></div>
+                <div class="seismo-bar w-1.5 h-8 bg-ink rounded-full"></div>
+                <div class="seismo-bar w-1.5 h-8 bg-ink rounded-full"></div>
+                <div class="seismo-bar w-1.5 h-8 bg-ink rounded-full"></div>
+                <div class="seismo-bar w-1.5 h-8 bg-ink rounded-full"></div>
+            </div>
+            <p class="font-mono text-sm text-slate-600 dark:text-gray-300">Conectando con las estaciones del USGS y sincronizando datos...</p>
+        </div>
+
+        <div id="errorState" class="hidden bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-500/40 rounded-2xl p-6">
+            <p class="font-semibold text-red-700 dark:text-red-300">⚠️ No pudimos leer los datos sísmicos.</p>
+            <p id="errorMessage" class="text-sm text-red-600 dark:text-red-200/80 mt-1"></p>
+            <button id="retryBtn" class="mt-3 font-mono text-xs px-3 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 dark:bg-red-500/20 dark:hover:bg-red-500/30 border border-red-300 dark:border-red-400/40 transition">
+                Reintentar
+            </button>
+        </div>
+    </section>
+
+    <!-- ============ MÉTRICAS CLAVE (Bronce) ============ -->
+    <section id="metricsSection" class="hidden">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Panel General de Monitoreo</h2>
+            <div class="flex items-center gap-3">
+                <p id="lastUpdate" class="font-mono text-xs text-gray-500 dark:text-gray-400"></p>
+                <button id="reloadBtn" class="font-mono text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-white/20 hover:bg-gray-100 dark:hover:bg-white/10 text-slate-700 dark:text-gray-200 transition">
+                    ↻ Forzar Recarga
+                </button>
+            </div>
+        </div>
+        <div id="metricsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <!-- Inyectado por JS -->
+        </div>
+    </section>
+
+    <!-- ============ FILTROS + LISTADO (Plata) ============ -->
+    <section id="listSection" class="hidden grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
+
+        <!-- ASIDE: Filtros avanzados -->
+        <aside class="bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-5 h-fit space-y-5 transition-colors duration-300">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-gray-200 uppercase tracking-wider">Filtros de Control</h3>
+            <div>
+                <label for="magFilter" class="font-mono text-xs text-gray-500 dark:text-gray-400 block mb-2">Magnitud Mínima</label>
+                <select id="magFilter" class="w-full bg-white dark:bg-slateBg border border-gray-300 dark:border-white/20 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-gray-100 focus:outline-none focus:border-ink">
+                    <option value="0">Todas las magnitudes</option>
+                    <option value="2">Mayor a 2.0 M</option>
+                    <option value="4">Mayor a 4.0 M</option>
+                    <option value="6">Mayor a 6.0 M 🚨</option>
+                </select>
+            </div>
+            <div>
+                <label for="placeFilter" class="font-mono text-xs text-gray-500 dark:text-gray-400 block mb-2">Buscar por Región</label>
+                <input id="placeFilter" type="text" placeholder="Ej: Chile, Japan, Alaska..."
+                       class="w-full bg-white dark:bg-slateBg border border-gray-300 dark:border-white/20 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:border-ink">
+            </div>
+            <div class="pt-2 border-t border-gray-200 dark:border-white/10">
+                <p class="font-mono text-[11px] text-gray-400 leading-relaxed">
+                    Filtrado reactivo en tiempo real usando <code>filter()</code> local sobre caché persistente.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Listado de sismos -->
+        <article>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Eventos Recientes <span id="resultsCount" class="text-gray-500 dark:text-gray-400 font-normal text-sm"></span></h2>
+            <div id="sismosGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Inyectado por JS -->
+            </div>
+        </article>
+    </section>
+
+    <!-- ============ COMPARATIVA VISUAL: Barras de Profundidad (Plata) ============ -->
+    <section id="compareSection" class="hidden">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Análisis del Hipocentro: Los 5 Sismos más Profundos (km)</h2>
+        <div id="depthBars" class="bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-6 space-y-4">
+            <!-- Inyectado por JS -->
+        </div>
+    </section>
+
+    <!-- ============ GRÁFICO REACTIVO (Oro) ============ -->
+    <section id="chartSection" class="hidden bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-5">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Distribución Analítica por Rangos de Magnitud</h2>
+        <div class="w-full overflow-hidden">
+            <canvas id="magChart" height="100"></canvas>
+        </div>
+    </section>
+
+    <!-- ============ FILTRO GEOGRÁFICO LOCAL: CHILE (Oro) ============ -->
+    <section id="chileSection" class="hidden">
+        <div class="flex items-center gap-2 mb-4">
+            <span class="text-2xl">🇨🇱</span>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Monitoreo Territorial Exclusivo: Chile</h2>
+        </div>
+        <div id="chileGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <p id="chileEmpty" class="hidden text-sm text-gray-500 dark:text-gray-400 font-mono bg-paperCard dark:bg-slateCard/40 border border-gray-200 dark:border-white/10 rounded-xl p-4">
+            Sin actividad sísmica registrada en el territorio nacional dentro de este lote de datos.
+        </p>
+    </section>
+
+    <!-- ============ GALERÍA EDUCATIVA (Toque Final) ============ -->
+    <section>
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Fundamentos Geofísicos</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <article class="bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-5">
+                <h3 class="font-semibold text-slate-800 dark:text-gray-200 mb-2">🌍 Placas Tectónicas</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400">La litosfera terrestre está fragmentada en grandes bloques que interactúan dinámicamente, liberando esfuerzos mecánicos acumulados en sus márgenes estructurales.</p>
+            </article>
+            <article class="bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-5">
+                <h3 class="font-semibold text-slate-800 dark:text-gray-200 mb-2">⚡ Propagación Mecánica</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Al superarse la resistencia de fricción de las fallas, la energía potencial elástica se libera instantáneamente en forma de ondas sísmicas longitudinales y transversales.</p>
+            </article>
+            <article class="bg-paperCard border border-gray-200 dark:bg-slateCard/60 dark:border-white/10 rounded-2xl p-5">
+                <h3 class="font-semibold text-slate-800 dark:text-gray-200 mb-2">🌊 Perturbación Tsunamigénica</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Eventos con epicentro marítimo y desplazamientos verticales de la corteza desplazan grandes masas oceánicas, estructurando ondas de propagación de alta velocidad.</p>
+            </article>
+        </div>
+    </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="border-t border-gray-200 dark:border-white/10 mt-12 py-6 bg-gray-50 dark:bg-transparent">
+    <div class="max-w-6xl mx-auto px-4 md:px-6 text-center text-xs text-gray-500 font-mono">
+        Datos en tiempo real provistos por el <a href="https://earthquake.usgs.gov" target="_blank" class="text-ink hover:underline font-bold">United States Geological Survey (USGS)</a> · Hackatón JavaScript Avanzado
+    </div>
+</footer>
+
+<!-- Enlace a nuestra lógica JavaScript en la carpeta ordenada static -->
+<script src="static/app.js"></script>
+</body>
+</html>

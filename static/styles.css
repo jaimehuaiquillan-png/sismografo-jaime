@@ -1,0 +1,54 @@
+/* Fuentes base y tipografía de datos técnicos */
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+.font-data {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+/* Animación de "aguja de sismógrafo" para el loading state */
+@keyframes seismo-pulse {
+    0%, 100% { transform: scaleY(0.3); }
+    50% { transform: scaleY(1); }
+}
+
+.seismo-bar {
+    animation: seismo-pulse 0.9s ease-in-out infinite;
+    transform-origin: bottom;
+}
+.seismo-bar:nth-child(2) { animation-delay: 0.1s; }
+.seismo-bar:nth-child(3) { animation-delay: 0.2s; }
+.seismo-bar:nth-child(4) { animation-delay: 0.3s; }
+.seismo-bar:nth-child(5) { animation-delay: 0.4s; }
+
+/* Barras de comparación (Nivel Plata) */
+.bar-track {
+    background: rgba(255, 90, 54, 0.15);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    background: linear-gradient(90deg, #ff5a36, #ffb347);
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.6s ease;
+}
+
+/* Revelado al hacer scroll (Galería de Animaciones CSS Scroll del Toque Final) */
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.reveal.in-view {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Transición suave global entre tema claro/oscuro (UX Profesional) */
+body, header, main, footer, .themed, aside, input, select {
+    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
